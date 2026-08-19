@@ -1,5 +1,6 @@
 package xis.jonas.projeto.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -27,12 +29,15 @@ fun InventoryScreen(
     onChange: (Stock) -> Unit
 ) {
     var search by rememberSaveable(stock.id) { mutableStateOf("") }
+    var selectedStatus by rememberSaveable { mutableStateOf<StockStatus?>(null) }
     var edit by remember { mutableStateOf<Product?>(null) }
     var add by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf<Product?>(null) }
 
     val products = stock.products.filter {
-        it.name.contains(search, true) || it.tag.contains(search, true)
+        val matchesSearch = it.name.contains(search, true) || it.tag.contains(search, true)
+        val matchesFilter = selectedStatus == null || it.status() == selectedStatus
+        matchesSearch && matchesFilter
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -84,7 +89,33 @@ fun InventoryScreen(
             )
         )
 
-        Box(modifier = Modifier.padding(16.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                label = "Todos",
+                selected = selectedStatus == null,
+                onClick = { selectedStatus = null },
+                color = Orange
+            )
+            FilterChip(
+                label = "Aviso",
+                selected = selectedStatus == StockStatus.WARNING,
+                onClick = { selectedStatus = StockStatus.WARNING },
+                color = Warning
+            )
+            FilterChip(
+                label = "Crítico",
+                selected = selectedStatus == StockStatus.CRITICAL,
+                onClick = { selectedStatus = StockStatus.CRITICAL },
+                color = Danger
+            )
+        }
+
+        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             OutlineAction("＋  Adicionar produto") {
                 add = true
             }
@@ -328,5 +359,35 @@ private fun NumberField(
             textAlign = TextAlign.Center
         )
         SmallButton("+", Success) { change(value + 1) }
+    }
+}
+
+@Composable
+private fun FilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    color: Color
+) {
+    Box(
+        modifier = Modifier
+            .height(32.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (selected) color.copy(alpha = 0.15f) else Surface2)
+            .border(
+                width = 1.dp,
+                color = if (selected) color else Border,
+                shape = RoundedCornerShape(20.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (selected) color else Muted,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+        )
     }
 }

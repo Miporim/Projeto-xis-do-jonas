@@ -1,5 +1,6 @@
 package xis.jonas.projeto.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,10 +24,12 @@ fun StocksScreen(
     stocks: List<Stock>,
     onAdd: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onOpen: (String) -> Unit
+    onOpen: (String) -> Unit,
+    onLogout: () -> Unit
 ) {
     var creating by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Stock?>(null) }
+    var viewingAlerts by remember { mutableStateOf<Stock?>(null) }
 
     Column(
         modifier = Modifier
@@ -34,12 +38,28 @@ fun StocksScreen(
     ) {
         Spacer(Modifier.height(54.dp))
 
-        Text(
-            text = "Meus Estoques",
-            color = AppText,
-            fontSize = 25.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Meus Estoques",
+                color = AppText,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "Sair",
+                color = Danger,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable { onLogout() }
+                    .padding(8.dp)
+            )
+        }
 
         Text(
             text = if (stocks.isEmpty()) "Nenhum estoque criado ainda"
@@ -97,7 +117,21 @@ fun StocksScreen(
                                 } else {
                                     Warning
                                 }
-                                Text("●", color = alertColor)
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(alertColor.copy(alpha = 0.15f))
+                                        .clickable { viewingAlerts = stock },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "!",
+                                        color = alertColor,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp
+                                    )
+                                }
                             }
 
                             Text(
@@ -122,6 +156,13 @@ fun StocksScreen(
                 onAdd(it)
                 creating = false
             }
+        )
+    }
+
+    viewingAlerts?.let { stock ->
+        AlertsDialog(
+            stock = stock,
+            onDismiss = { viewingAlerts = null }
         )
     }
 
@@ -169,6 +210,56 @@ private fun NameDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = Orange)
             ) {
                 Text("Criar")
+            }
+        }
+    )
+}
+
+@Composable
+private fun AlertsDialog(
+    stock: Stock,
+    onDismiss: () -> Unit
+) {
+    val alerts = stock.products.filter { it.status() != StockStatus.OK }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Surface,
+        title = { Text("Avisos - ${stock.name}", color = AppText) },
+        text = {
+            LazyColumn(
+                modifier = Modifier.heightIn(max = 400.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(alerts) { product ->
+                    val status = product.status()
+                    val color = if (status == StockStatus.CRITICAL) Danger else Warning
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(color)
+                        )
+                        Column(modifier = Modifier.padding(start = 12.dp)) {
+                            Text(product.name, color = AppText, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Restam apenas ${product.qty} unidades",
+                                color = Muted,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Fechar", color = Orange)
             }
         }
     )

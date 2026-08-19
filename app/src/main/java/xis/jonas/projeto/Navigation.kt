@@ -21,7 +21,8 @@ object Routes {
 fun InventoryNavigation(
     stocks: List<Stock>,
     onStocksChange: (List<Stock>) -> Unit,
-    onAuthenticate: (String, String, Boolean, (Result<Unit>) -> Unit) -> Unit
+    onAuthenticate: (String, String, Boolean, (Result<Unit>) -> Unit) -> Unit,
+    onLogout: () -> Unit
 ) {
     val navController = rememberNavController()
 
@@ -38,7 +39,13 @@ fun InventoryNavigation(
                 stocks = stocks,
                 onAdd = { name -> onStocksChange(stocks + Stock(name = name)) },
                 onDelete = { id -> onStocksChange(stocks.filterNot { it.id == id }) },
-                onOpen = { id -> navController.navigate(Routes.items(id)) }
+                onOpen = { id -> navController.navigate(Routes.items(id)) },
+                onLogout = {
+                    onLogout()
+                    navController.navigate(Routes.Login) {
+                        popUpTo(Routes.Stocks) { inclusive = true }
+                    }
+                }
             )
         }
         composable(Routes.Items) { entry ->

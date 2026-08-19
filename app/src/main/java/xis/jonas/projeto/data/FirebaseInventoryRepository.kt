@@ -3,6 +3,7 @@ package xis.jonas.projeto.data
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.ListenerRegistration
 
 /**
  * Camada preparada para substituir o armazenamento local quando o Firebase
@@ -27,6 +28,21 @@ class FirebaseInventoryRepository(
     fun signOut() = auth.signOut()
 
     val isSignedIn: Boolean get() = auth.currentUser != null
+
+    fun listenToStocks(onResult: (Result<List<Stock>>) -> Unit): ListenerRegistration? {
+        val userId = auth.currentUser?.uid ?: return null
+        return firestore.collection("users").document(userId).collection("inventory")
+            .document("stocks")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    onResult(Result.failure(error))
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    onResult(Result.success(snapshot.toStocks()))
+                }
+            }
+    }
 
     fun loadStocks(onResult: (Result<List<Stock>>) -> Unit) {
         val userId = auth.currentUser?.uid
